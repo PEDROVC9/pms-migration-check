@@ -12,6 +12,7 @@ from .checks.occupancy import (
     check_duplicate_guests,
     check_occupancy,
     check_reference,
+    check_room_types,
 )
 from .checks.structure import check_structure
 from .findings import Report
@@ -69,6 +70,7 @@ def check_file(
     report.checks_run.append("fields")
 
     report.extend(check_occupancy(table, parsed))
+    report.extend(check_room_types(table))
     report.checks_run.append("occupancy")
 
     report.extend(check_duplicate_guests(table))

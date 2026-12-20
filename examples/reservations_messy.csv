@@ -17,3 +17,4 @@ RES-2015,Berg,Sofie,s.berg@example.no,+47 912 34 567,28/04/2026,02/05/2026,201,D
 RES-2016,Lopez,Mario,n/a,+34 611 222 333,29/04/2026,03/05/2026,203,SUP,2,0,BAR,"700,00",EUR,confirmed,
 RES-2017,Ivanov,Dmitri,d.ivanov@example.com,+7 912 345 67 89,16/04/2026,21/04/2026,202,DBL,2,0,BB,"750,00",EUR,confirmed,
 RES-2018,Nilsen,Kari,k.nilsen@example.no,+47 900 11 222,30/04/2026,04/05/2026,205,JSUI,2,0,BAR,"880,00",EUR,cancelled,
+RES-2019,MÃ¼ller,JÃ¶rg,j.muller@example.de,+49 170 9999999,05/05/2026,09/05/2026,203,DBL,2,0,BAR,"700,00",EUR,confirmed,

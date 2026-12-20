@@ -9,6 +9,7 @@ CHECK_REQUIRED_COLUMNS = "required-columns"
 CHECK_UNKNOWN_COLUMNS = "unknown-columns"
 CHECK_DUPLICATE_ID = "duplicate-reservation-id"
 CHECK_MISSING_ID = "missing-reservation-id"
+CHECK_DUPLICATE_COLUMN = "duplicate-column"
 
 # Without these four there is no reservation: who, where, from when, to when.
 REQUIRED = ("reservation_id", "arrival", "departure", "last_name")
@@ -19,7 +20,7 @@ RECOMMENDED = ("room", "room_type", "adults", "status")
 
 def check_structure(table) -> list[Finding]:
     findings: list[Finding] = []
-    present = set(table.mapping.values())
+    present = table.mapped_names
 
     for column in REQUIRED:
         if column not in present:
@@ -46,8 +47,21 @@ def check_structure(table) -> list[Finding]:
                 column=column,
             ))
 
+    for header in table.duplicate_headers:
+        findings.append(Finding(
+            check=CHECK_DUPLICATE_COLUMN,
+            severity=Severity.ERROR,
+            message=(
+                f"Column '{header}' appears more than once. Only the first is "
+                f"checked and the rest are carried through under a suffixed name, "
+                f"because there is no way to tell which one the target system "
+                f"should receive. Decide which to keep and re-export."
+            ),
+            column=header,
+        ))
+
     known = set(COLUMN_ALIASES)
-    for original, mapped in table.mapping.items():
+    for original, mapped in table.mapping:
         if mapped not in known:
             findings.append(Finding(
                 check=CHECK_UNKNOWN_COLUMNS,

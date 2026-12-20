@@ -6,13 +6,19 @@ import json
 
 import pytest
 
+from conftest import EXAMPLES
 from pmscheck import __version__
 from pmscheck.cli import main
 
-CLEAN = "examples/reservations_clean.csv"
-MESSY = "examples/reservations_messy.csv"
-ROOMS = "examples/rooms.csv"
-RATES = "examples/rate_codes.csv"
+# Absolute, so the suite passes from any working directory. Relative paths
+# here made `pytest` green from the repository root and red from anywhere
+# else, which is the kind of test that fails for the first person to clone it.
+CLEAN = str(EXAMPLES / "reservations_clean.csv")
+MESSY = str(EXAMPLES / "reservations_messy.csv")
+ROOMS = str(EXAMPLES / "rooms.csv")
+RATES = str(EXAMPLES / "rate_codes.csv")
+AMBIGUOUS = str(EXAMPLES / "reservations_ambiguous.csv")
+MISSING = str(EXAMPLES / "does-not-exist.csv")
 
 
 class TestExitCodes:
@@ -25,15 +31,15 @@ class TestExitCodes:
         assert "Do not import" in capsys.readouterr().out
 
     def test_an_unreadable_file_exits_two(self, capsys):
-        assert main(["examples/does-not-exist.csv"]) == 2
+        assert main([MISSING]) == 2
         assert "does not exist" in capsys.readouterr().err
 
     def test_a_stricter_threshold_fails_a_file_with_only_warnings(self, capsys):
         # The ambiguous example has no errors, so it passes by default and
         # fails once warnings count.
-        assert main(["examples/reservations_ambiguous.csv"]) == 0
+        assert main([AMBIGUOUS]) == 0
         capsys.readouterr()
-        assert main(["examples/reservations_ambiguous.csv", "--fail-on", "warning"]) == 1
+        assert main([AMBIGUOUS, "--fail-on", "warning"]) == 1
 
 
 class TestFormats:
@@ -69,14 +75,14 @@ class TestReferenceLists:
 
 class TestDateOrder:
     def test_forcing_an_order_silences_the_ambiguity_warning(self, capsys):
-        main(["examples/reservations_ambiguous.csv"])
+        main([AMBIGUOUS])
         assert "ambiguous" in capsys.readouterr().out
-        main(["examples/reservations_ambiguous.csv", "--date-order", "dmy"])
+        main([AMBIGUOUS, "--date-order", "dmy"])
         assert "ambiguous" in capsys.readouterr().out  # still said, still true
 
     def test_an_invalid_order_is_refused_by_argparse(self):
         with pytest.raises(SystemExit):
-            main(["examples/reservations_ambiguous.csv", "--date-order", "yolo"])
+            main([AMBIGUOUS, "--date-order", "yolo"])
 
 
 class TestVersion:

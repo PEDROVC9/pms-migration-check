@@ -17,6 +17,7 @@ CHECK_ROOM_OVERLAP = "room-overlap"
 CHECK_DUPLICATE_GUEST = "duplicate-guest"
 CHECK_UNKNOWN_ROOM = "unknown-room"
 CHECK_UNKNOWN_RATE = "unknown-rate-code"
+CHECK_ROOM_TYPE = "room-type-conflict"
 
 
 def check_occupancy(table, parsed) -> list[Finding]:
@@ -127,6 +128,44 @@ def check_duplicate_guests(table) -> list[Finding]:
 
 def _normalise_name(name: str) -> str:
     return re.sub(r"\s+", " ", name.strip().lower())
+
+
+def check_room_types(table) -> list[Finding]:
+    """One room number described as two different room types.
+
+    Room 204 cannot be a double and a suite. Either the property renumbered
+    its rooms and the export spans both schemes, or two systems were merged
+    without reconciling them. Imported as it stands, the room ends up with
+    whichever type the last row happened to carry, and it is priced wrong
+    from then on.
+    """
+
+    if not (table.has("room") and table.has("room_type")):
+        return []
+
+    seen: dict[str, dict[str, int]] = defaultdict(dict)
+    for row_number, room, room_type in zip(
+        table.row_numbers, table.column("room"), table.column("room_type")
+    ):
+        key, value = room.strip(), room_type.strip()
+        if key and value:
+            seen[key].setdefault(value.upper(), row_number)
+
+    return [
+        Finding(
+            check=CHECK_ROOM_TYPE,
+            severity=Severity.WARNING,
+            message=(
+                f"Room '{room}' is described as {len(types)} different room types "
+                f"({', '.join(sorted(types))}). Only one of them can be right."
+            ),
+            row=min(types.values()),
+            column=table.original_header("room_type"),
+            value=room,
+        )
+        for room, types in sorted(seen.items())
+        if len(types) > 1
+    ]
 
 
 def check_reference(table, canonical: str, allowed: set[str], check: str) -> list[Finding]:

@@ -6,6 +6,7 @@ from .occupancy import (
     check_duplicate_guests,
     check_occupancy,
     check_reference,
+    check_room_types,
 )
 from .structure import check_structure
 
@@ -15,5 +16,6 @@ __all__ = [
     "check_duplicate_guests",
     "check_occupancy",
     "check_reference",
+    "check_room_types",
     "check_structure",
 ]

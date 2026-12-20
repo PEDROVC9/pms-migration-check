@@ -38,6 +38,7 @@ class TestMessyExample:
         )
         assert checks(report.findings) == {
             "amount-format",
+            "broken-encoding",
             "currency-code",
             "date-value",
             "duplicate-guest",
@@ -47,6 +48,7 @@ class TestMessyExample:
             "occupancy-count",
             "phone-format",
             "room-overlap",
+            "room-type-conflict",
             "stay-length",
             "status-value",
             "unknown-columns",

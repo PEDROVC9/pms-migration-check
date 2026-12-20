@@ -104,12 +104,20 @@ class Table:
     ``rows`` are keyed by canonical name where one was recognised and by the
     normalised header otherwise, so an unrecognised column is still available
     to a check rather than being dropped on the floor.
+
+    ``mapping`` is a sequence of pairs rather than a dict because a real export
+    can carry the same header twice, and a dict would quietly keep one of them.
     """
 
     source: str
     headers: tuple[str, ...]
-    mapping: dict[str, str]
+    mapping: tuple[tuple[str, str], ...]
     rows: tuple[dict[str, str], ...]
+    duplicate_headers: tuple[str, ...] = ()
+
+    @property
+    def mapped_names(self) -> set[str]:
+        return {mapped for _, mapped in self.mapping}
 
     @property
     def row_numbers(self) -> tuple[int, ...]:
@@ -121,22 +129,40 @@ class Table:
         return [row.get(canonical, "") for row in self.rows]
 
     def has(self, canonical: str) -> bool:
-        return canonical in self.mapping.values()
+        return canonical in self.mapped_names
 
     def original_header(self, canonical: str) -> str:
-        for original, mapped in self.mapping.items():
+        for original, mapped in self.mapping:
             if mapped == canonical:
                 return original
         return canonical
 
 
 def _build(source: str, headers: list[str], raw_rows: list[list[str]]) -> Table:
-    mapping: dict[str, str] = {}
+    """Turn raw rows into a Table, keeping every column.
+
+    Two columns that map to the same field is not a theoretical case: an
+    export joined from two queries arrives with ``Status`` twice. Storing both
+    under one key would keep whichever came last and lose the other without
+    saying so, so the repeats are suffixed and recorded for the structure
+    check to report.
+    """
+
+    mapping: list[tuple[str, str]] = []
     keys: list[str] = []
+    seen: dict[str, int] = {}
+    duplicates: list[str] = []
+
     for header in headers:
         canonical = canonical_name(header)
-        key = canonical or normalise_header(header)
-        mapping[header] = key
+        key = canonical or normalise_header(header) or "column"
+        if key in seen:
+            seen[key] += 1
+            duplicates.append(header)
+            key = f"{key}__{seen[key]}"
+        else:
+            seen[key] = 1
+        mapping.append((header, key))
         keys.append(key)
 
     rows: list[dict[str, str]] = []
@@ -156,8 +182,9 @@ def _build(source: str, headers: list[str], raw_rows: list[list[str]]) -> Table:
     return Table(
         source=source,
         headers=tuple(headers),
-        mapping=mapping,
+        mapping=tuple(mapping),
         rows=tuple(rows),
+        duplicate_headers=tuple(duplicates),
     )
 
 

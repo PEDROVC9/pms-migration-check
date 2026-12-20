@@ -3,7 +3,7 @@
 [![tests](https://github.com/PEDROVC9/pms-migration-check/actions/workflows/tests.yml/badge.svg)](https://github.com/PEDROVC9/pms-migration-check/actions/workflows/tests.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![tests: 201](https://img.shields.io/badge/tests-201-success)](tests/)
+[![tests: 218](https://img.shields.io/badge/tests-218-success)](tests/)
 
 **Check a property management system export before importing it into a new one.**
 
@@ -41,9 +41,9 @@ CSV and TSV need nothing.
 $ python -m pmscheck examples/reservations_messy.csv --rooms examples/rooms.csv
 
 pms-migration-check - reservations_messy.csv
-18 row(s), 6 check(s) run
+19 row(s), 6 check(s) run
 
-  12 error(s), 6 warning(s), 1 note(s)
+  14 error(s), 7 warning(s), 1 note(s)
 
 ERROR room-overlap (2)
   row 18, column 'Room No': Room '202' is occupied twice: row 3 (RES-2002,
@@ -58,11 +58,16 @@ ERROR stay-length (2)
   row 8: Arrival and departure are the same day (2026-04-20), so the stay is
     zero nights.
 
+ERROR broken-encoding (2)
+  row 20, column 'Last Name': Column 'Last Name' holds text with a broken
+    encoding: 'MA 1/4 ller' in row 20. The file was written as UTF-8 and read
+    back as Windows-1252. Re-export it as UTF-8.
+
 WARN  duplicate-guest (1)
   row 2, column 'E-mail': 'lucia.garcia@example.com' appears under 2 different
     names (lucia garcia, lucia m. garcia) across 2 rows.
 
-Do not import. 12 error(s) will put wrong data in the target system.
+Do not import. 14 error(s) will put wrong data in the target system.
 ```
 
 Row numbers are the ones the person sees in Excel: the header is row 1, so the
@@ -94,6 +99,7 @@ is four clean rows with zero errors, and every date in it is a coin flip.
 | Check | Severity | What it catches |
 |---|---|---|
 | `required-columns` | error / warning | No column maps to reservation id, arrival, departure or guest name |
+| `duplicate-column` | error | The same header twice, so one of the two would be silently discarded |
 | `unknown-columns` | note | A column nobody mapped, carried through unchecked |
 | `duplicate-reservation-id` | error | The export ran twice, or two stays share an id |
 | `missing-reservation-id` | error | A row that cannot be traced back to the source system |
@@ -101,6 +107,8 @@ is four clean rows with zero errors, and every date in it is a coin flip.
 | `date-value` | error / warning | Values that are not dates, and years that are typos |
 | `stay-length` | error / warning | Departure before arrival, zero nights, implausibly long stays |
 | `room-overlap` | error | Two live reservations in one room on the same night |
+| `room-type-conflict` | warning | One room number described as two different room types |
+| `broken-encoding` | error | Guest names written as UTF-8 and read back as Windows-1252 |
 | `duplicate-guest` | warning | One address under several names: a profile about to be split |
 | `email-format` | error / warning | Malformed addresses, and placeholders like `n/a` that pass a format check |
 | `phone-format` | warning / note | Numbers too short to dial, numbers with no country prefix |
@@ -114,6 +122,20 @@ is four clean rows with zero errors, and every date in it is a coin flip.
 Checks whose columns are missing are skipped rather than failed. A file with
 no rate code column has no rate code problem, and reporting one would bury the
 problems it does have.
+
+## The other check nobody expects
+
+A hotel in Spain exports its guest list as UTF-8. Someone opens it in a tool
+that assumes Windows-1252. Every accented name comes out as mush, and the file
+is still perfectly valid CSV with the right number of columns. Imported as it
+stands, the property now has a guest called something that is not their name,
+on their key card and on their invoice.
+
+Repairing that after the import means touching every accented name in the
+database. Catching it before costs one re-export, so the tool looks for the
+byte signatures that damage leaves behind and reports the column, not every
+row: when one value is mojibake, the whole file was read wrong, and four
+hundred findings saying so is one finding said badly.
 
 ## Options
 
@@ -173,6 +195,23 @@ release or two, so the build breaks instead.
 wrong data in the target system. A reservation running backwards in time loads
 happily into most systems and is found weeks later by a receptionist.
 
+## What a review of the first version found
+
+Three things, all of which passed in silence. Worth writing down, because a
+validator that says nothing is indistinguishable from a file that is fine:
+
+1. **The same header twice lost a column.** An export joined from two queries
+   arrives with `Status` in two places. The columns were kept in a dictionary
+   keyed by header, so the second quietly replaced the first: a reservation
+   read as cancelled when it was confirmed. Both are now kept, and the repeat
+   is reported rather than resolved, because nothing in the file says which
+   one the target system should receive.
+2. **Broken encodings were not checked at all.** Added, with the reasoning
+   above.
+3. **The test suite only passed from the repository root.** It used relative
+   paths to the example files, so it was green from one directory and red from
+   every other, including the first clone anyone makes of it.
+
 ## Tests
 
 ```bash
@@ -183,7 +222,7 @@ python -m venv .venv
 
 On Linux and macOS, `.venv/bin/python` instead of `.venv/Scripts/python.exe`.
 
-201 tests, run on Linux and Windows against Python 3.11 and 3.13 on every
+218 tests, run on Linux and Windows against Python 3.11 and 3.13 on every
 push. Both operating systems on purpose: they disagree about line endings and
 about what a console can print, and a report that raises `UnicodeEncodeError`
 on a Spanish Windows console is a report nobody can run.

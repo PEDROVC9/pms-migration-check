@@ -13,6 +13,7 @@ CHECK_AMOUNT = "amount-format"
 CHECK_CURRENCY = "currency-code"
 CHECK_STATUS = "status-value"
 CHECK_NAME = "guest-name"
+CHECK_ENCODING = "broken-encoding"
 
 # Deliberately permissive. A validator that rejects valid addresses costs more
 # than one that lets a rare oddity through: the first blocks a real guest, the
@@ -45,6 +46,21 @@ INACTIVE_STATUSES = {"cancelled", "canceled", "no_show", "noshow"}
 MAX_ADULTS = 20
 MAX_CHILDREN = 15
 
+# The signature of text that was written as UTF-8 and read back as Windows-1252.
+# "Garcia" with an accent becomes "GarcA-a"-shaped mush, and it imports looking
+# exactly like that. Spanish, French and German guest names make this the most
+# common silent corruption in a hotel migration, and nothing about the file
+# looks wrong: it parses, it has the right number of columns, and the name is
+# simply not the guest's name any more.
+_MOJIBAKE = re.compile(
+    "[\u00c3\u00c2][\u0080-\u00bf]"      # C3/C2 followed by a continuation byte
+    "|\u00e2\u20ac"                        # the "a-euro" opening of a smart quote
+    "|\u00ef\u00bb\u00bf"                 # a byte order mark that landed mid-text
+)
+# Columns where a corrupted value reaches a guest: on a key card, on an invoice,
+# in an email greeting.
+_TEXT_COLUMNS = ("last_name", "first_name", "room_type", "rate_code")
+
 
 def normalise_status(value: str) -> str:
     return re.sub(r"[^a-z]+", "_", (value or "").strip().lower()).strip("_")
@@ -73,6 +89,45 @@ def check_fields(table) -> list[Finding]:
         findings.extend(_check_currency(table, rows))
     if table.has("status"):
         findings.extend(_check_status(table, rows))
+    findings.extend(_check_encoding(table, rows))
+    return findings
+
+
+def _check_encoding(table, rows) -> list[Finding]:
+    """Find text that survived the export but not the encoding.
+
+    Reported per column rather than per row: when one value is mojibake the
+    whole file was read with the wrong encoding, and a finding on every
+    accented name would be four hundred lines saying one thing.
+    """
+
+    findings: list[Finding] = []
+    for canonical in _TEXT_COLUMNS:
+        if not table.has(canonical):
+            continue
+        header = table.original_header(canonical)
+        damaged = [
+            (row_number, value)
+            for row_number, value in zip(rows, table.column(canonical))
+            if value and _MOJIBAKE.search(value)
+        ]
+        if not damaged:
+            continue
+        first_row, first_value = damaged[0]
+        findings.append(Finding(
+            check=CHECK_ENCODING,
+            severity=Severity.ERROR,
+            message=(
+                f"Column '{header}' holds text with a broken encoding: "
+                f"'{first_value}' in row {first_row}, and {len(damaged)} value(s) "
+                f"like it. The file was written as UTF-8 and read back as "
+                f"Windows-1252. Re-export it as UTF-8; repairing it by hand after "
+                f"the import means touching every accented name in the property."
+            ),
+            row=first_row,
+            column=header,
+            value=first_value,
+        ))
     return findings
 
 
