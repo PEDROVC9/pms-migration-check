@@ -110,6 +110,7 @@ is four clean rows with zero errors, and every date in it is a coin flip.
 | `room-type-conflict` | warning | One room number described as two different room types |
 | `broken-encoding` | error | Guest names written as UTF-8 and read back as Windows-1252 |
 | `duplicate-guest` | warning | One address under several names: a profile about to be split |
+| `guest-name` | error / warning | An empty last name, or a placeholder like `GUEST` standing in for one |
 | `email-format` | error / warning | Malformed addresses, and placeholders like `n/a` that pass a format check |
 | `phone-format` | warning / note | Numbers too short to dial, numbers with no country prefix |
 | `occupancy-count` | error / warning | Zero adults, negative counts, counts that are not numbers |
