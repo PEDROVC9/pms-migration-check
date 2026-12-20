@@ -1,0 +1,4 @@
+# One line ending in the repository, whatever the checkout runs on. Without
+# this the Windows and Linux jobs disagree about files they both just read.
+* text=auto eol=lf
+*.csv text eol=lf

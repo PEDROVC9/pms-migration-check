@@ -1,0 +1,9 @@
+Confirmation No,Last Name,First Name,E-mail,Phone,Check-In Date,Check-Out Date,Room No,Room Type,Adults,Children,Rate Plan,Total,Currency,Status
+RES-1001,Garcia,Lucia,lucia.garcia@example.com,+34 600 111 222,2026-04-03,2026-04-07,201,DBL,2,0,BAR,840.00,EUR,confirmed
+RES-1002,Mueller,Jonas,j.mueller@example.de,+49 170 1234567,2026-04-05,2026-04-09,202,DBL,2,1,BB,1020.00,EUR,confirmed
+RES-1003,Rossi,Giulia,giulia.rossi@example.it,+39 333 9876543,2026-04-07,2026-04-10,203,SUP,2,0,BAR,765.00,EUR,confirmed
+RES-1004,Smith,Oliver,o.smith@example.co.uk,+44 7700 900123,2026-04-07,2026-04-11,204,DBL,1,0,NRF,620.00,EUR,confirmed
+RES-1005,Dubois,Camille,c.dubois@example.fr,+33 6 12 34 56 78,2026-04-11,2026-04-14,204,DBL,2,0,BB,540.00,EUR,confirmed
+RES-1006,Johansson,Erik,erik.j@example.se,+46 70 123 45 67,2026-04-12,2026-04-16,205,JSUI,2,2,BAR,1480.00,EUR,confirmed
+RES-1007,Novak,Petra,petra.novak@example.cz,+420 601 234 567,2026-04-14,2026-04-17,201,DBL,2,0,BB,615.00,EUR,confirmed
+RES-1008,Haddad,Nadia,n.haddad@example.com,+971 50 123 4567,2026-04-18,2026-04-25,301,SUI,2,0,BAR,3150.00,EUR,confirmed

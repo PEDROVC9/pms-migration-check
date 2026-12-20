@@ -1,0 +1,4 @@
+# Everything needed to run the test suite. The tool itself needs nothing but
+# the standard library; openpyxl is here because the Excel reader is tested.
+pytest>=8.0
+openpyxl>=3.1

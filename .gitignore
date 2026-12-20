@@ -1,0 +1,19 @@
+# Environment
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# Real guest data must never reach the repository. The examples are synthetic
+# and are committed deliberately; everything else under data/ is not.
+data/
+*.xlsx
+!examples/*.xlsx
+
+# Editors
+.vscode/
+.idea/
+.DS_Store

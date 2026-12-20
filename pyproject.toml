@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pms-migration-check"
+version = "1.0.0"
+description = "Check a property management system export before importing it into a new system."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Pedro Jose Vargas Caro" }]
+keywords = ["hotel", "pms", "migration", "data-quality", "validation", "csv"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Information Technology",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business",
+    "Topic :: Utilities",
+]
+# No runtime dependencies on purpose. The tool is meant to be run on a laptop
+# in a hotel back office, where "pip install pandas" is not always an option.
+dependencies = []
+
+[project.optional-dependencies]
+excel = ["openpyxl>=3.1"]
+dev = ["pytest>=8.0", "openpyxl>=3.1"]
+
+[project.scripts]
+pms-migration-check = "pmscheck.cli:main"
+
+[project.urls]
+Source = "https://github.com/PEDROVC9/pms-migration-check"
+
+[tool.setuptools.packages.find]
+include = ["pmscheck*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

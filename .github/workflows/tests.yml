@@ -1,0 +1,47 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    # Both operating systems, because the tool is run on a hotel back-office
+    # laptop as often as on a laptop belonging to the person migrating the
+    # data, and the two disagree about line endings and console encodings.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+          python -m pip install -e .
+
+      - name: Run the test suite
+        run: python -m pytest
+
+      - name: Check the examples end to end
+        shell: bash
+        run: |
+          # The clean file must pass and the messy one must fail. If either
+          # stops being true the README is lying, so the build should break.
+          python -m pmscheck examples/reservations_clean.csv --rooms examples/rooms.csv --rate-codes examples/rate_codes.csv
+          if python -m pmscheck examples/reservations_messy.csv; then
+            echo "The messy example passed. It is supposed to fail."
+            exit 1
+          fi
